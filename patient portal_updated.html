@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clinic OPD Token & Appointment</title>
+<style>
+  :root {
+    --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #64748b;
+    --line: #e2e8f0; --primary: #0f766e; --primary-dark: #115e59;
+    --primary-soft: #f0fdfa; --danger: #b91c1c; --danger-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Tamil", sans-serif; background: var(--bg); color: var(--ink); line-height: 1.5; }
+  .header { background: #0f172a; color: #fff; padding: 18px 16px; text-align: center; }
+  .header h1 { margin: 0; font-size: 20px; font-weight: 800; }
+  .header p { margin: 4px 0 0; font-size: 13px; color: #cbd5e1; }
+  .wrap { max-width: 520px; margin: 20px auto 40px; padding: 0 16px; }
+  .status-strip { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+  .pill-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; text-align: center; }
+  .pill-label { font-size: 11px; color: var(--muted); }
+  .pill-value { font-size: 20px; font-weight: 800; color: var(--primary-dark); margin-top: 2px; }
+  .leave-banner { display: none; background: var(--danger-soft); border: 1px solid #fecaca; color: var(--danger); border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; font-weight: 700; font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04); }
+  .card h2 { margin: 0 0 14px; font-size: 17px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .field input, .field select { width: 100%; padding: 11px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 15px; font-family: inherit; background: #fff; }
+  .btn { width: 100%; border: none; border-radius: 10px; padding: 13px 16px; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-outline { background: #f1f5f9; color: var(--ink); margin-top: 10px; }
+  .err-box { display: none; background: var(--danger-soft); color: var(--danger); padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; font-weight: 600; }
+  .slip-card { display: none; background: var(--primary-soft); border: 2px dashed var(--primary); border-radius: 16px; padding: 20px; text-align: center; }
+  .slip-badge { display: inline-block; background: var(--primary); color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; margin-bottom: 8px; }
+  .slip-token { font-size: 32px; font-weight: 900; color: var(--primary-dark); margin: 4px 0; }
+  .slip-details { text-align: left; background: #fff; border-radius: 10px; padding: 12px 14px; margin: 14px 0; font-size: 14px; border: 1px solid #ccfbf1; }
+  .slip-details div { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f1f5f9; }
+  .slip-details div:last-child { border-bottom: none; }
+  @media print { body { background: #fff; } .header, .status-strip, .leave-banner, #bookingCard, .no-print { display: none !important; } .slip-card { display: block !important; border: 2px solid #000; background: #fff; } }
+</style>
+</head>
+<body>
+<header class="header">
+  <h1>Clinic OPD Token & Appointment</h1>
+  <p>ஆன்லைன் டோக்கன் முன்பதிவு மையம்</p>
+</header>
+
+<main class="wrap">
+  <div class="status-strip">
+    <div class="pill-card">
+      <div class="pill-label">Now Serving / தற்போதைய டோக்கன்</div>
+      <div class="pill-value" id="nowServingDisplay">—</div>
+    </div>
+    <div class="pill-card">
+      <div class="pill-label">Tokens Booked / மொத்த டோக்கன்</div>
+      <div class="pill-value" id="tokenCountDisplay">0 / 30</div>
+    </div>
+  </div>
+
+  <div class="leave-banner" id="leaveBanner"></div>
+
+  <section class="card" id="bookingCard">
+    <h2>Book Your Token / டோக்கன் பதிவு செய்க</h2>
+    <div class="err-box" id="formErr"></div>
+    <form id="patientBookingForm" novalidate>
+      <div class="field">
+        <label for="pName">Patient Name / நோயாளியின் பெயர் *</label>
+        <input type="text" id="pName" placeholder="உங்கள் முழு பெயரை உள்ளிடவும்" required>
+      </div>
+      <div class="field">
+        <label for="pPhone">Mobile Number / மொபைல் எண் *</label>
+        <input type="tel" id="pPhone" maxlength="15" placeholder="10 இலக்க மொபைல் எண்" required>
+      </div>
+      <div class="field">
+        <label for="pType">Consultation Type / சிகிச்சை வகை</label>
+        <select id="pType">
+          <option value="New Consultation">New Consultation (புதிய ஆலோசனை)</option>
+          <option value="Follow-up">Follow-up (தொடர் சிகிச்சை)</option>
+          <option value="X-Ray & Dressing">X-Ray & Dressing (எக்ஸ்-ரே / கட்டு)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="pSlot">Preferred Time Slot / நேரம்</label>
+        <select id="pSlot">
+          <option value="Morning (9:30 AM - 12:30 PM)">Morning (9:30 AM - 12:30 PM)</option>
+          <option value="Afternoon (12:30 PM - 4:30 PM)">Afternoon (12:30 PM - 4:30 PM)</option>
+          <option value="Evening (5:00 PM - 8:30 PM)">Evening (5:00 PM - 8:30 PM)</option>
+        </select>
+      </div>
+      <button type="button" class="btn btn-primary" id="submitTokenBtn">Get OPD Token / டோக்கன் பெறுக</button>
+    </form>
+  </section>
+
+  <section class="slip-card" id="slipCard">
+    <span class="slip-badge">CONFIRMED OPD TOKEN SLIP</span>
+    <div class="slip-token" id="slipTokenNo">OPD-1220-001</div>
+    <div style="font-size:13px; color:#0f766e; font-weight:600;" id="slipDate"></div>
+    <div class="slip-details">
+      <div><span>Patient Name:</span><strong id="slipName"></strong></div>
+      <div><span>Mobile:</span><strong id="slipPhone"></strong></div>
+      <div><span>Visit Type:</span><strong id="slipType"></strong></div>
+      <div><span>Time Slot:</span><strong id="slipSlot"></strong></div>
+    </div>
+    <button type="button" class="btn btn-primary no-print" onclick="window.print()">Print Token Slip / டோக்கன் அச்சிடுக</button>
+    <button type="button" class="btn btn-outline no-print" id="bookAnotherBtn">Book Another Token / புதிய டோக்கன் பதிவு</button>
+  </section>
+</main>
+
+<script>
+const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwsziSLjYZbTsGcqD68sx5mkaMWVuXNHw2yAM2u83tP4rg6Fr6emXbIFbFVKq7Ifc_0/exec";
+
+function getTodayISTKey() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+}
+
+function getMMDDISTKey() {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const mm = parts.find(p => p.type === "month").value;
+  const dd = parts.find(p => p.type === "day").value;
+  return mm + dd;
+}
+
+function getTokenISTKey(t) {
+  if (!t) return "";
+  if (t.dateKey) return String(t.dateKey).trim();
+  const raw = String(t.createdAt || "").trim();
+  const dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (dmy) return dmy[3] + "-" + dmy[2].padStart(2, "0") + "-" + dmy[1].padStart(2, "0");
+  return "";
+}
+
+function filterTodayTokens(tokens) {
+  const todayKey = getTodayISTKey();
+  return (Array.isArray(tokens) ? tokens : []).filter(t => getTokenISTKey(t) === todayKey);
+}
+
+let clinicState = { maxTokens: 30, clinicOnLeave: false, leaveMessage: "", nowServingToken: "", tokenCount: 0, dateKey: getTodayISTKey() };
+
+function updateUI() {
+  const max = Number(clinicState.maxTokens) || 30;
+  const count = Number(clinicState.tokenCount) || 0;
+  document.getElementById("nowServingDisplay").textContent = clinicState.nowServingToken || "—";
+  document.getElementById("tokenCountDisplay").textContent = count + " / " + max;
+
+  const leaveBanner = document.getElementById("leaveBanner");
+  const btn = document.getElementById("submitTokenBtn");
+  if (clinicState.clinicOnLeave) {
+    leaveBanner.style.display = "block";
+    leaveBanner.textContent = clinicState.leaveMessage || "இன்று கிளினிக் விடுமுறை.";
+    btn.disabled = true;
+    btn.textContent = "Booking Closed (Clinic on Leave)";
+  } else if (count >= max) {
+    leaveBanner.style.display = "block";
+    leaveBanner.textContent = "இன்றைய அதிகபட்ச டோக்கன் எண்ணிக்கை (" + max + ") முடிவடைந்துவிட்டது.";
+    btn.disabled = true;
+    btn.textContent = "Daily Token Limit Reached";
+  } else {
+    leaveBanner.style.display = "none";
+    btn.disabled = false;
+    btn.textContent = "Get OPD Token / டோக்கன் பெறுக";
+  }
+}
+
+async function fetchCloudState() {
+  try {
+    const res = await fetch(GAS_WEB_APP_URL + "?action=getState&t=" + Date.now(), { method: "GET", redirect: "follow" });
+    const data = await res.json();
+    if (data && data.ok && data.state) {
+      const todayTokens = filterTodayTokens(data.state.tokens);
+      const rawServing = data.state.nowServingToken || "";
+      clinicState = {
+        maxTokens: Number(data.state.maxTokens || 30),
+        clinicOnLeave: Boolean(data.state.clinicOnLeave),
+        leaveMessage: data.state.leaveMessage || "",
+        nowServingToken: todayTokens.some(t => t.token === rawServing) ? rawServing : "",
+        tokenCount: todayTokens.length,
+        dateKey: getTodayISTKey()
+      };
+      updateUI();
+    }
+  } catch (e) {}
+}
+
+function showErr(msg) {
+  const el = document.getElementById("formErr");
+  el.textContent = msg;
+  el.style.display = "block";
+}
+
+async function handleBooking(e) {
+  if (e) e.preventDefault();
+  document.getElementById("formErr").style.display = "none";
+  if (clinicState.clinicOnLeave) return showErr("இன்று கிளினிக் விடுமுறை.");
+
+  const name = document.getElementById("pName").value.trim();
+  const phone = document.getElementById("pPhone").value.trim();
+  const visitType = document.getElementById("pType").value;
+  const slot = document.getElementById("pSlot").value;
+  if (!name || phone.replace(/\D/g, "").length < 8) return showErr("பெயர் மற்றும் சரியான மொபைல் எண்ணை உள்ளிடவும்.");
+
+  const btn = document.getElementById("submitTokenBtn");
+  btn.disabled = true;
+
+  let assignedToken = "OPD-" + getMMDDISTKey() + "-" + String(Number(clinicState.tokenCount || 0) + 1).padStart(3, "0");
+  try {
+    const res = await fetch(GAS_WEB_APP_URL, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "bookToken",
+        tokenEntry: { name, phone, visitType, slot, dateKey: getTodayISTKey(), createdAt: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) }
+      })
+    });
+    const data = await res.json();
+    if (data && data.ok) {
+      if (data.token) assignedToken = data.token;
+      await fetchCloudState();
+    } else {
+      showErr(data.message || "டோக்கன் உருவாக்க முடியவில்லை.");
+      btn.disabled = false;
+      return;
+    }
+  } catch (err) {
+    showErr("Server connection issue.");
+    btn.disabled = false;
+    return;
+  }
+
+  document.getElementById("slipTokenNo").textContent = assignedToken;
+  document.getElementById("slipDate").textContent = new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+  document.getElementById("slipName").textContent = name;
+  document.getElementById("slipPhone").textContent = phone;
+  document.getElementById("slipType").textContent = visitType;
+  document.getElementById("slipSlot").textContent = slot;
+  document.getElementById("bookingCard").style.display = "none";
+  document.getElementById("slipCard").style.display = "block";
+  btn.disabled = false;
+}
+
+document.getElementById("patientBookingForm").addEventListener("submit", handleBooking);
+document.getElementById("submitTokenBtn").addEventListener("click", handleBooking);
+document.getElementById("bookAnotherBtn").addEventListener("click", () => {
+  document.getElementById("patientBookingForm").reset();
+  document.getElementById("slipCard").style.display = "none";
+  document.getElementById("bookingCard").style.display = "block";
+  fetchCloudState();
+});
+
+updateUI();
+fetchCloudState();
+setInterval(fetchCloudState, 3000);
+</script>
+</body>
+</html>
